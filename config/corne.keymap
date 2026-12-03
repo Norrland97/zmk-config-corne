@@ -4,131 +4,211 @@
  * SPDX-License-Identifier: MIT
  */
 
+/*
+ * Corne (42 keys) port of the "Glove80 Factory Default Layout modified" layout.
+ *
+ * Default is the Swedish layer set (the OS is expected to use the Swedish
+ * keyboard layout), with the English set available from the MAGIC layer.
+ * Compared to the Glove80 the number row, function row and extra thumb/bottom
+ * keys are gone; the three main rows + outer columns + lower thumb row remain.
+ *
+ * Diagram legend
+ *   X/Y   tap X, hold Y   (homerow mods, &hm)
+ *   SYM   tap: sticky SYM layer (one shot), double tap: lock SYM layer
+ *   NUM   tap: sticky NUM layer (one shot), double tap: lock NUM layer
+ *   ▽     transparent (uses the key from the layer below)
+ *   blank no key
+ *   Keys are shown as the character they produce with the OS layout of that
+ *   layer set (Swedish layers -> Swedish OS layout, English -> US layout).
+ *
+ * MAGIC layer: hold both layer thumb keys (NUM + SYM) at the same time.
+ *
+ * Key positions
+ *   |  0 |  1 |  2 |  3 |  4 |  5 |   |  6 |  7 |  8 |  9 | 10 | 11 |
+ *   | 12 | 13 | 14 | 15 | 16 | 17 |   | 18 | 19 | 20 | 21 | 22 | 23 |
+ *   | 24 | 25 | 26 | 27 | 28 | 29 |   | 30 | 31 | 32 | 33 | 34 | 35 |
+ *                  | 36 | 37 | 38 |   | 39 | 40 | 41 |
+ */
+
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/outputs.h>
 
-#define BASE  0
-#define GAME  1
-#define LOWER 2
-#define RAISE 3
-#define BT    4
+#define SWE     0
+#define SWE_SYM 1
+#define SWE_NUM 2
+#define ENG     3
+#define ENG_SYM 4
+#define ENG_NUM 5
+#define MAGIC   6
 
 / {
         behaviors {
-                hml: home_row_mod_left {
-                compatible = "zmk,behavior-hold-tap";
-                #binding-cells = <2>;
-                flavor = "balanced";
-                tapping-term-ms = <280>;
-                quick-tap-ms = <175>;
-                require-prior-idle-ms = <150>;
-                bindings = <&kp>, <&kp>;
-                hold-trigger-key-positions = <6 7 8 9 10 11 18 19 20 21 22 23 30 31 32 33 34 35 39 40 41>;
-                hold-trigger-on-release;
+                hm: homerow_mods {
+                        compatible = "zmk,behavior-hold-tap";
+                        #binding-cells = <2>;
+                        tapping-term-ms = <180>;
+                        quick-tap-ms = <0>;
+                        flavor = "tap-preferred";
+                        bindings = <&kp>, <&kp>;
                 };
 
-                hmr: home_row_mod_right {
-                compatible = "zmk,behavior-hold-tap";
-                #binding-cells = <2>;
-                flavor = "balanced";
-                tapping-term-ms = <280>;
-                quick-tap-ms = <175>;
-                require-prior-idle-ms = <150>;
-                bindings = <&kp>, <&kp>;
-                hold-trigger-key-positions = <0 1 2 3 4 5 12 13 14 15 16 17 24 25 26 27 28 29 36 37 38>;
-                hold-trigger-on-release;
+                // tap: sticky layer, double tap: switch to layer
+                dyn_sl_swe_sym: dynamic_sticky_layer_swe_sym {
+                        compatible = "zmk,behavior-tap-dance";
+                        #binding-cells = <0>;
+                        tapping-term-ms = <200>;
+                        bindings = <&sl SWE_SYM>, <&to SWE_SYM>;
+                };
+                dyn_sl_swe_num: dynamic_sticky_layer_swe_num {
+                        compatible = "zmk,behavior-tap-dance";
+                        #binding-cells = <0>;
+                        tapping-term-ms = <200>;
+                        bindings = <&sl SWE_NUM>, <&to SWE_NUM>;
+                };
+                dyn_sl_eng_sym: dynamic_sticky_layer_eng_sym {
+                        compatible = "zmk,behavior-tap-dance";
+                        #binding-cells = <0>;
+                        tapping-term-ms = <200>;
+                        bindings = <&sl ENG_SYM>, <&to ENG_SYM>;
+                };
+                dyn_sl_eng_num: dynamic_sticky_layer_eng_num {
+                        compatible = "zmk,behavior-tap-dance";
+                        #binding-cells = <0>;
+                        tapping-term-ms = <200>;
+                        bindings = <&sl ENG_NUM>, <&to ENG_NUM>;
                 };
         };
+
         combos {
                 compatible = "zmk,combos";
-                combo_alt {
+                // hold both layer thumb keys (NUM + SYM) for the MAGIC layer
+                combo_magic {
                         timeout-ms = <50>;
-                        key-positions = <37 38>;
-                        bindings = <&kp LALT>;
-                        slow-release;
-                };
-                combo_del {
-                        timeout-ms = <50>;
-                        key-positions = <40 41>;
-                        bindings = <&kp DEL>;
+                        key-positions = <37 40>;
+                        bindings = <&mo MAGIC>;
                 };
         };
-        conditional_layers {
-                compatible = "zmk,conditional-layers";
-                bt_tri_layer {
-                        if-layers = <LOWER RAISE>;
-                        then-layer = <BT>;
-                };
-        };
+
         keymap {
                 compatible = "zmk,keymap";
 
-                default_layer {
-// -----------------------------------------------------------------------------------------
-// |  TAB |  Q  |  W  |  E  |  R  |  T  |   |  Y  |  U   |  I  |  O  |  P  | lbkt |
-// | CTRL |  A  |  S  |  D  |  F  |  G  |   |  H  |  J   |  K  |  L  |  ;  |  '   |
-// | SHFT |  Z  |  X  |  C  |  V  |  B  |   |  N  |  M   |  ,  |  .  |  /  | shift|
-//                    | GUI | LGR | SPC |   | ENT | LGR  | BSP |
+                swedish_layer {
+// ,-----------------------------------------.   ,-----------------------------------------.
+// |  DEL |   Q  |   W  |   E  |   R  |   T  |   |   Y  |   U  |   I  |   O  |   P  |   Å  |
+// |  ESC | A/GUI| S/ALT|D/CTRL|F/SHFT|   G  |   |   H  |J/SHFT|K/CTRL| L/ALT|  Ö/' |   Ä  |
+// |   §  |   Z  |   X  |   C  |   V  |   B  |   |   N  |   M  |   ,  |   .  |   -  | PGUP |
+// `--------------------+------+------+------|   |------+------+------+--------------------'
+//                      | SPACE|  NUM |  TAB |   |  RET |  SYM | BSPC |
+//                      `--------------------'   `--------------------'
                         bindings = <
-   &kp TAB   &kp Q       &kp W        &kp E        &kp R       &kp T       &kp Y   &kp U       &kp I         &kp O        &kp P          &kp LBKT
-   &kp LCTRL &hml LGUI A &hml LCTRL S &hml LSHFT D &hml LALT F &kp G       &kp H   &hmr RALT J &hmr RSHIFT K &hmr RCTRL L &hmr RGUI SEMI &kp SQT
-   &kp LSHFT &kp Z       &kp X        &kp C        &kp V       &kp B       &kp N   &kp M       &kp COMMA     &kp DOT      &kp FSLH       &kp RSHIFT
-                                      &kp LGUI     &mo RAISE   &kp SPACE   &kp RET &mo LOWER   &kp BSPC
-                        >;
-                };
-                game_layer {
-// -----------------------------------------------------------------------------------------
-// |      |     |     |     |     |     |  |    |    |    |    |    |    |  
-// |      | A   | S   | D   | F   |     |  |    | J  | K  | L  | ;  |    |
-// |      |     |     |     |     |     |  |    |    |    |    |    |    |
-//                    |     |     |     |  |    |    |    |
-                        bindings = <
-   &trans &trans &trans &trans &trans &trans   &trans &trans &trans &trans &trans   &trans
-   &trans &kp A  &kp S  &kp D  &kp F  &trans   &trans &kp J  &kp K  &kp L  &kp SEMI &trans
-   &trans &trans &trans &trans &trans &trans   &trans &trans &trans &trans &trans   &trans
-                        &trans &trans &trans   &trans &trans &trans
-                        >;
-                };
-                lower_layer {
-// -----------------------------------------------------------------------------------------
-// |  esc |  1  |  2  |  3  |  4  |  5  |   |  6  |  7  |  8  |  9  |  0  | BSPC |
-// |      |     |     |     |     |     |   |     | LFT | DOWN|  UP | RGT |      |
-// |      |     |     |     |     |     |   |     |     |     |     |     |      |
-//                    |     |     |     |   |     |     |     |
-                        bindings = <
-   &kp ESC &kp N1 &kp N2 &kp N3 &kp N4 &kp N5   &kp N6 &kp N7   &kp N8   &kp N9 &kp N0    &kp BSPC
-   &trans  &trans &trans &trans &trans &trans   &trans &kp LEFT &kp DOWN &kp UP &kp RIGHT &trans
-   &trans  &trans &trans &trans &trans &trans   &trans &trans   &trans   &trans &trans    &trans
-                         &trans &trans &trans   &trans &trans   &trans
+   &kp DEL   &kp Q      &kp W      &kp E       &kp R        &kp T              &kp Y   &kp U        &kp I       &kp O      &kp P         &kp LBKT
+   &kp ESC   &hm LGUI A &hm LALT S &hm LCTRL D &hm LSHIFT F &kp G              &kp H   &hm LSHIFT J &hm LCTRL K &hm LALT L &hm BSLH SEMI &kp SQT
+   &kp GRAVE &kp Z      &kp X      &kp C       &kp V        &kp B              &kp N   &kp M        &kp COMMA   &kp DOT    &kp FSLH      &kp PG_UP
+                                   &kp SPACE   &dyn_sl_swe_num &kp TAB         &kp RET &dyn_sl_swe_sym &kp BSPC
                         >;
                 };
 
-                raise_layer {
-// -----------------------------------------------------------------------------------------
-// | ESC  |     |     |     |     |     |   |     |  =  |  [  |  ]  |    |  -   |
-// | CTRL |  !  |  @  |  #  |  $  |  %  |   |  ^  |  &  |  *  |  (  |  ) | BSPC |
-// | SHFT |  \  |  |  |     |     |     |   |  ~  |  +  |  \  |  }  | \  |  `   |
-//                    | GUI |     | SPC |   | ENT |     | ALT |
+                swedish_symbols_layer {
+// ,-----------------------------------------.   ,-----------------------------------------.
+// |      |  ESC |   @  |   [  |   ]  |   %  |   |   &  |   *  |   =  |   +  |   $  |   ^  |
+// |      | +/GUI| ?/ALT|(/CTRL|)/SHFT| COPY |   | LEFT | DOWN |  UP  | RGHT |   `  |   ~  |
+// |      |  DEL | CAPSW|   {  |   }  | PASTE|   | HOME |  END |   <  |   >  |   \  |   |  |
+// `--------------------+------+------+------|   |------+------+------+--------------------'
+//                      |   ▽  | SWE  |   ▽  |   |   ▽  |  NUM |   ▽  |
+//                      `--------------------'   `--------------------'
+// SWE = back to the Swedish base layer, NUM = switch to the Swedish number layer
                         bindings = <
-   &kp ESC   &trans  &kp RA(N2) &kp RA(N3)   &kp RA(N4) &trans      &trans       &kp RA(N7) &kp RA(N8)    &kp RA(N9) &kp RA(N0)  &kp MINUS
-   &kp LCTRL &kp EXCL &kp AT    &kp HASH     &kp DLLR   &kp PRCNT   &kp CARET    &kp AMPS   &kp ASTRK     &kp LPAR  &kp RPAR     &kp BSPC
-   &kp LSHFT &kp NUBS &kp PIPE2 &kp RA(NUBS) &trans     &trans      &kp RA(RBRC) &kp PLUS   &kp RA(MINUS) &kp RBRC  &kp BSLH     &kp GRAVE
-                                &kp LGUI     &trans     &kp SPACE   &kp RET   &trans     &trans
+   &none &kp ESC        &kp RA(N2)         &kp RA(N8)       &kp RA(N9)        &kp LS(N5)     &kp LS(N6) &kp LS(NON_US_HASH) &kp LS(N0) &kp MINUS    &kp RA(N4)    &kp LS(RBKT)
+   &none &hm LGUI MINUS &hm LALT LS(MINUS) &hm LCTRL LS(N8) &hm LSHIFT LS(N9) &kp LC(C)      &kp LEFT   &kp DOWN            &kp UP     &kp RIGHT    &kp LS(EQUAL) &kp RA(RBKT)
+   &none &kp DEL        &caps_word         &kp RA(N7)       &kp RA(N0)        &kp LC(V)      &kp HOME   &kp END             &kp NUBS   &kp LS(NUBS) &kp RA(MINUS) &kp RA(NUBS)
+                                           &trans           &to SWE           &trans         &trans     &to SWE_NUM         &trans
                         >;
                 };
 
-                bt_layer {
-// -----------------------------------------------------------------------------------------
-// |      |     |     |     |     |     |  |    |    |    |    |    |    |  
-// | CTRL | BT1 | BT2 | BT3 | BT4 | BT5 |  |    |GAME|    |    |    |    |
-// |      |     |BTCLR|     |     |     |  |    |    |    |    |    |    |
-//                    |     |     |     |  |    |    |    |
+                swedish_numbers_layer {
+// ,-----------------------------------------.   ,-----------------------------------------.
+// |      |  F1  |  F2  |  F3  |  F4  |  F5  |   |  F6  |  F7  |  F8  |  F9  |  F10 |      |
+// |      | 1/GUI| 2/ALT|3/CTRL|4/SHFT|   5  |   |   6  |7/SHFT|8/CTRL| 9/ALT| 0/GUI|      |
+// |      |      | CAPS | SYSRQ|   !  |      |   | PGUP | PGDN |  ./, |  F11 |  F12 |      |
+// `--------------------+------+------+------|   |------+------+------+--------------------'
+//                      |   ▽  | SWE  |   ▽  |   |   ▽  |  SYM |   ▽  |
+//                      `--------------------'   `--------------------'
+// SWE = back to the Swedish base layer, SYM = switch to the Swedish symbol layer
                         bindings = <
-   &trans &trans       &trans       &trans       &trans       &trans         &trans &trans    &trans &trans &trans &trans
-   &trans &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4   &trans &tog GAME &trans &trans &trans &trans
-   &trans &trans       &bt BT_CLR   &trans       &trans       &trans         &trans &trans    &trans &trans &trans &trans
-                                    &trans       &trans       &trans         &trans &trans    &trans
+   &none &kp F1      &kp F2      &kp F3       &kp F4        &kp F5           &kp F6    &kp F7        &kp F8        &kp F9      &kp F10     &none
+   &none &hm LGUI N1 &hm LALT N2 &hm LCTRL N3 &hm LSHIFT N4 &kp N5           &kp N6    &hm LSHIFT N7 &hm LCTRL N8  &hm LALT N9 &hm LGUI N0 &none
+   &none &none       &kp CAPS    &kp SYSREQ   &kp LS(N1)    &none            &kp PG_UP &kp PG_DN     &hm COMMA DOT &kp F11     &kp F12     &none
+                                 &trans       &to SWE       &trans           &trans    &to SWE_SYM   &trans
+                        >;
+                };
+
+                english_layer {
+// ,-----------------------------------------.   ,-----------------------------------------.
+// |      |   Q  |   W  |   E  |   R  |   T  |   |   Y  |   U  |   I  |   O  |   P  |      |
+// |      | A/GUI| S/ALT|D/CTRL|F/SHFT|   G  |   |   H  |J/SHFT|K/CTRL| L/ALT|  ;/' |      |
+// |      |   Z  |   X  |   C  |   V  |   B  |   |   N  |   M  |   ,  |   .  |   /  |      |
+// `--------------------+------+------+------|   |------+------+------+--------------------'
+//                      | SPACE|  NUM |  TAB |   |  RET |  SYM | BSPC |
+//                      `--------------------'   `--------------------'
+                        bindings = <
+   &none &kp Q      &kp W      &kp E       &kp R        &kp T              &kp Y   &kp U        &kp I       &kp O      &kp P        &none
+   &none &hm LGUI A &hm LALT S &hm LCTRL D &hm LSHIFT F &kp G              &kp H   &hm LSHIFT J &hm LCTRL K &hm LALT L &hm SQT SEMI &none
+   &none &kp Z      &kp X      &kp C       &kp V        &kp B              &kp N   &kp M        &kp COMMA   &kp DOT    &kp FSLH     &none
+                               &kp SPACE   &dyn_sl_eng_num &kp TAB         &kp RET &dyn_sl_eng_sym &kp BSPC
+                        >;
+                };
+
+                english_symbols_layer {
+// ,-----------------------------------------.   ,-----------------------------------------.
+// |      |  ESC |   @  |   [  |   ]  |   %  |   |   &  |   *  |   =  |   +  |   $  |      |
+// |      | -/GUI| _/ALT|(/CTRL|)/SHFT| COPY |   | LEFT | DOWN |  UP  | RGHT |   `  |      |
+// |      |  DEL | CAPSW|   {  |   }  | PASTE|   | HOME |  END |   <  |   >  |   \  |      |
+// `--------------------+------+------+------|   |------+------+------+--------------------'
+//                      |   ▽  |  ENG |   ▽  |   |   ▽  |  NUM |   ▽  |
+//                      `--------------------'   `--------------------'
+// ENG = back to the English base layer, NUM = switch to the English number layer
+                        bindings = <
+   &none &kp ESC        &kp LS(N2)         &kp LBKT         &kp RBKT          &kp LS(N5)     &kp LS(N7) &kp LS(N8)  &kp EQUAL     &kp LS(EQUAL) &kp LS(N4) &none
+   &none &hm LGUI MINUS &hm LALT LS(MINUS) &hm LCTRL LS(N9) &hm LSHIFT LS(N0) &kp LC(C)      &kp LEFT   &kp DOWN    &kp UP        &kp RIGHT     &kp GRAVE  &none
+   &none &kp DEL        &caps_word         &kp LS(LBKT)     &kp LS(RBKT)      &kp LC(V)      &kp HOME   &kp END     &kp LS(COMMA) &kp LS(DOT)   &kp BSLH   &none
+                                           &trans           &to ENG           &trans         &trans     &to ENG_NUM &trans
+                        >;
+                };
+
+                english_numbers_layer {
+// ,-----------------------------------------.   ,-----------------------------------------.
+// |      |  F1  |  F2  |  F3  |  F4  |  F5  |   |  F6  |  F7  |  F8  |  F9  |  F10 |      |
+// |      | 1/GUI| 2/ALT|3/CTRL|4/SHFT|   5  |   |   6  |7/SHFT|8/CTRL| 9/ALT| 0/GUI|      |
+// |      |      | CAPS | SYSRQ|   !  |      |   | PGUP | PGDN |  ./, |  F11 |  F12 |      |
+// `--------------------+------+------+------|   |------+------+------+--------------------'
+//                      |   ▽  |  ENG |   ▽  |   |   ▽  |  SYM |   ▽  |
+//                      `--------------------'   `--------------------'
+// ENG = back to the English base layer, SYM = switch to the English symbol layer
+                        bindings = <
+   &none &kp F1      &kp F2      &kp F3       &kp F4        &kp F5           &kp F6    &kp F7        &kp F8        &kp F9      &kp F10     &none
+   &none &hm LGUI N1 &hm LALT N2 &hm LCTRL N3 &hm LSHIFT N4 &kp N5           &kp N6    &hm LSHIFT N7 &hm LCTRL N8  &hm LALT N9 &hm LGUI N0 &none
+   &none &none       &kp CAPS    &kp SYSREQ   &kp LS(N1)    &none            &kp PG_UP &kp PG_DN     &hm COMMA DOT &kp F11     &kp F12     &none
+                                 &trans       &to ENG       &trans           &trans    &to ENG_SYM   &trans
+                        >;
+                };
+
+                magic_layer {
+// ,-----------------------------------------.   ,-----------------------------------------.
+// | BTCLR|  BT0 |  BT1 |  BT2 |  BT3 |  BT4 |   |      |      |      |      |      |      |
+// | BOOT |  USB |  BLE |      |      |      |   |      |      |  SWE |  ENG |      | BOOT |
+// | RESET|      |      |      |      |      |   |      |      |      |      |      | RESET|
+// `--------------------+------+------+------|   |------+------+------+--------------------'
+//                      |      | held |      |   |      | held |      |
+//                      `--------------------'   `--------------------'
+// BTx = select bluetooth profile, BTCLR = clear current profile, USB/BLE = output,
+// SWE/ENG = switch base layer, BOOT = bootloader, RESET = reset this half
+                        bindings = <
+   &bt BT_CLR  &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4      &none &none    &none   &none   &none &none
+   &bootloader &out OUT_USB &out OUT_BLE &none        &none        &none             &none &none    &to SWE &to ENG &none &bootloader
+   &sys_reset  &none        &none        &none        &none        &none             &none &none    &none   &none   &none &sys_reset
+                                         &none        &trans       &none             &none &trans   &none
                         >;
                 };
         };
